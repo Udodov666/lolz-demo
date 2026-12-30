@@ -82,7 +82,70 @@ window.PhotoDeck = (() => {
   const progress=find('.dc-progress')
   const ok=action(existing?'Сохранить':'Вставить карусель',commit,'button primary dc-primary')
   const cancel=action('Отмена',dismiss,'button dc-cancel')
-  const add=button('plus','Добавить фото',()=>picker.click(),'dc-add')
+  const add=button('plus','Добавить фото',showSources,'dc-add')
+  const sources=el('div','dc-sources')
+  sources.id='dc-sources'
+  sources.hidden=true
+  sources.setAttribute('role','group')
+  sources.setAttribute('aria-label','Добавить фото')
+  add.setAttribute('aria-controls',sources.id)
+  add.setAttribute('aria-expanded','false')
+  function hideSources(){
+   sources.hidden=true
+   sources.replaceChildren()
+   add.setAttribute('aria-expanded','false')
+  }
+  function showSources(){
+   if(!sources.hidden)return hideSources()
+   const used=new Set(items.map(item=>item.src))
+   const available=new Map()
+   for(const img of [...all('img',ed),...all('#messageList .messageText img')]){
+    const src=urlOf(img.getAttribute('src'))
+    if(!src||used.has(src)||available.has(src)||img.closest('.Smilie,.smilie,.fr-emoticon')||!img.naturalWidth)continue
+    available.set(src,img.alt==='[IMG]'?'':img.alt)
+   }
+   if(!available.size)return picker.click()
+   const upload=button('image','Загрузить с устройства',()=>{
+    hideSources()
+    picker.click()
+   },'dc-device','Загрузить с устройства')
+   const grid=el('div','dc-library')
+   const selected=new Set()
+   const remaining=limit-items.length
+   const apply=action('Добавить',async()=>{
+    const batch=[...selected]
+    hideSources()
+    await addFiles(batch,null,available)
+    if(!disposed)(add.hidden?ok:add).focus({preventScroll:true})
+   },'button primary')
+   apply.disabled=true
+   for(const [src,caption] of available){
+    const tile=button(null,caption||'Фото из темы '+(grid.childElementCount+1),()=>{
+     if(selected.has(src))selected.delete(src)
+     else selected.add(src)
+     const order=[...selected]
+     for(const option of grid.children){
+      const pos=order.indexOf(option.firstChild.src)
+      option.setAttribute('aria-pressed',String(pos>=0))
+      option.lastChild.textContent=pos<0?'':String(pos+1)
+      option.disabled=pos<0&&selected.size===remaining
+     }
+     apply.disabled=!selected.size
+     apply.textContent=selected.size?'Добавить · '+selected.size:'Добавить'
+    },'dc-option')
+    tile.setAttribute('aria-pressed','false')
+    tile.append(photo({src,caption}),el('span'))
+    grid.append(tile)
+   }
+   const footer=el('div','dc-library-foot')
+   footer.append(apply,action('Отмена',()=>{hideSources();add.focus()},'button'))
+   sources.append(upload,el('strong','','Фото из темы'),grid,footer)
+   sources.hidden=false
+   add.setAttribute('aria-expanded','true')
+   sources.style.left=Math.max(0,Math.min(add.offsetLeft,add.parentElement.clientWidth-sources.offsetWidth))+'px'
+   sources.scrollIntoView({block:'nearest'})
+   upload.focus({preventScroll:true})
+  }
   const edit=button('pen','Редактировать фото',focusPhoto,'button btn-with-icon-text dc-edit','Редактировать')
   const replacement=el('input')
   replacement.type='file'
@@ -113,7 +176,7 @@ window.PhotoDeck = (() => {
   picker.onchange=()=>{addFiles([...picker.files]);picker.value=''}
   drop.onclick=()=>picker.click()
   find('.dc-head').append(button('times','Закрыть',dismiss,'dc-close'))
-  find('.dc-strip').append(add)
+  find('.dc-strip').append(add,sources)
   find('.dc-tools').append(left,right,replace,remove)
   dlg.append(replacement)
   frame.append(edit)
@@ -122,12 +185,19 @@ window.PhotoDeck = (() => {
    if(e.pointerType==='mouse')frame.classList.remove('dc-show')
   }
   dlg.onpointerdown=e=>{
+   if(!sources.hidden&&!sources.contains(e.target)&&!add.contains(e.target))hideSources()
    if(!frame.contains(e.target))frame.classList.remove('dc-show')
   }
   foot.append(ok,cancel)
   if(existing)foot.append(erase)
-  dlg.oncancel=e=>{e.preventDefault();dismiss()}
+  dlg.oncancel=e=>{
+   e.preventDefault()
+   if(sources.hidden)return dismiss()
+   hideSources()
+   add.focus()
+  }
   dlg.onkeydown=e=>{
+   if(!sources.hidden)return
    if(e.key==='Enter'&&e.target===caption)e.preventDefault()
    if(e.target===caption||busy||disposed||!items.length)return
    if(e.key==='ArrowLeft'||e.key==='ArrowRight'){
@@ -199,6 +269,7 @@ window.PhotoDeck = (() => {
   }
   // Track the same photo across reorders even when several links are identical.
   function render(i){
+   hideSources()
    const animate=dlg.open&&deck&&!reducedMotion.matches
    const previous=animate&&deck.children[deck.index]?.src
    const positions=animate&&new Map([...strip.children].map(b=>[b.item,b.getBoundingClientRect().left]))
@@ -266,7 +337,7 @@ window.PhotoDeck = (() => {
    urls.add(src)
    return {src,file,caption:''}
   }
-  async function addFiles(files,replaceAt=null){
+  async function addFiles(files,replaceAt=null,captions=null){
    if(!files.length||busy)return
    if(replaceAt===null&&files.length+items.length>limit)return tell('В карусели может быть до '+limit+' фото. Свободно мест: '+(limit-items.length),true)
    undo=null
@@ -277,7 +348,7 @@ window.PhotoDeck = (() => {
     if(disposed||(!dlg.isConnected&&pane!==popup))return
     const link=typeof file==='string'
     if(!link&&(!accept.split(',').includes(file.type)||file.size>32*1024*1024)){failed++;continue}
-    const item=link?{src:file,caption:''}:localFile(file)
+    const item=link?{src:file,caption:captions?.get(file)||''}:localFile(file)
     try{
      await decode(item.src)
      if(replaceAt===null)items.push(item)
