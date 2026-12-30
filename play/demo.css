@@ -3,7 +3,8 @@ html#XenForo,html#XenForo body{background:#0c0f0e;color-scheme:dark}
 #XenForo #content>.pageWidth,.demo-head{width:min(1080px,calc(100% - 36px));margin-inline:auto;box-sizing:border-box;padding-inline:0;min-width:0}
 #XenForo .demo-head{display:flex;align-items:center;gap:24px;height:56px;padding-inline:17px;font:600 14px/1.2 Inter,sans-serif}
 .demo-head a{display:inline-flex;align-items:center;gap:8px;min-height:44px;white-space:nowrap;color:#d6d6d6;transition:color .15s}
-.demo-head .demo-brand{margin-right:auto;font-size:18px;font-weight:700;letter-spacing:-.6px;color:#f1f4f3}
+.demo-head .demo-brand{font-size:18px;font-weight:700;letter-spacing:-.6px;color:#f1f4f3}
+.demo-head .demo-threads{margin-right:auto}
 .demo-brand img{width:26px;height:26px}
 .demo-inbox{display:flex;align-items:center;gap:4px;margin-inline:-10px}
 .demo-inbox a{justify-content:center;width:36px;color:#91a9a0}

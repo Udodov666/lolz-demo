@@ -204,6 +204,44 @@
     }
     return `${d}Z`;
   }
+  function patchPixelate(fabric) {
+    const proto = fabric.Image.filters.Pixelate.prototype;
+    if (proto.lzAverage) return;
+    // Fabric normally samples just the top-left pixel of every tile.
+    proto.applyTo2d = function ({ imageData }) {
+      const { data, width, height } = imageData;
+      const step = Math.max(1, Math.round(this.blocksize));
+      for (let y = 0; y < height; y += step) {
+        const bottom = Math.min(y + step, height);
+        for (let x = 0; x < width; x += step) {
+          const right = Math.min(x + step, width);
+          let red = 0, green = 0, blue = 0, alpha = 0;
+          for (let row = y; row < bottom; row++) {
+            const end = (row * width + right) * 4;
+            for (let i = (row * width + x) * 4; i < end; i += 4) {
+              const weight = data[i + 3];
+              red += data[i] * weight;
+              green += data[i + 1] * weight;
+              blue += data[i + 2] * weight;
+              alpha += weight;
+            }
+          }
+          if (!alpha) continue;
+          const color = [red / alpha, green / alpha, blue / alpha, alpha / ((right - x) * (bottom - y))];
+          for (let row = y; row < bottom; row++) {
+            const end = (row * width + right) * 4;
+            for (let i = (row * width + x) * 4; i < end; i += 4) {
+              data[i] = color[0];
+              data[i + 1] = color[1];
+              data[i + 2] = color[2];
+              data[i + 3] = color[3];
+            }
+          }
+        }
+      }
+    };
+    Object.defineProperty(proto, "lzAverage", { value: true });
+  }
   function patchBlur(fabric) {
     const proto = fabric?.Image?.filters?.Blur?.prototype;
     if (!proto || proto.lzNativeBlur) return;
@@ -370,6 +408,8 @@
         constructor(el) {
           const IE = require_tui_image_editor();
           editorFabric ||= window.fabric;
+          editorFabric.enableGLFiltering = false;
+          patchPixelate(editorFabric);
           patchBlur(editorFabric);
           this.ed = new IE(el, { cssMaxWidth: 800, cssMaxHeight: 600, usageStatistics: false, selectionStyle: SELECTION });
           this.g = this.ed._graphics;
@@ -603,7 +643,42 @@
             this.placeObjbar();
             this.cropReadout();
           });
-          c.on("mouse:up", () => this.cropReadout());
+          c.on("mouse:up", () => {
+            this.cropReadout();
+            if (this.S.tool === "redact") requestAnimationFrame(() => {
+              if (!this.closed) this.placeObjbar();
+            });
+          });
+          // Anchor a new mask at pointer-down, even when the first move is large.
+          const shape = this.E.g.getComponent("SHAPE");
+          const move = shape._handlers.mousemove;
+          const release = shape._handlers.mouseup;
+          const fitMask = (event) => {
+            const mask = shape._shapeObj;
+            if (!mask?.lzRedact || !event.e) return;
+            const start = shape._startPoint;
+            const end = c.getPointer(event.e);
+            const x = clamp(end.x, 0, c.getWidth());
+            const y = clamp(end.y, 0, c.getHeight());
+            mask.set({
+              originX: "center", originY: "center",
+              left: (start.x + x) / 2, top: (start.y + y) / 2,
+              width: Math.max(1, Math.abs(start.x - x)),
+              height: Math.max(1, Math.abs(start.y - y))
+            });
+            shape._resetPositionFillFilter(mask);
+            mask.setCoords();
+            c.requestRenderAll();
+          };
+          shape._handlers.mousemove = (event) => {
+            if (this.S.tool !== "redact") return move(event);
+            if (!shape._shapeObj) move(event);
+            fitMask(event);
+          };
+          shape._handlers.mouseup = (event) => {
+            if (this.S.tool === "redact" && shape._shapeObj) fitMask(event);
+            release(event);
+          };
         }
         fit() {
           if (!this.E) return;
@@ -1283,6 +1358,12 @@
           const sx = up.width / c.getWidth();
           const sy = up.height / c.getHeight();
           const rr = this.root.getBoundingClientRect();
+          // Keep the mask actions clear of adjacent text and future selections.
+          if (o.lzRedact && rr.right - up.right >= el.offsetWidth + 24) {
+            el.style.left = `${up.right - rr.left + 12}px`;
+            el.style.top = `${clamp(up.top - rr.top + br.top * sy, up.top - rr.top, up.bottom - rr.top - el.offsetHeight)}px`;
+            return;
+          }
           const x = up.left + (br.left + br.width / 2) * sx - rr.left;
           let y = up.top + br.top * sy - rr.top - el.offsetHeight - 14;
           if (y < 64) y = up.top + (br.top + br.height) * sy - rr.top + 14;
