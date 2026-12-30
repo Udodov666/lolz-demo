@@ -5,7 +5,9 @@ html#XenForo,html#XenForo body{background:#0c0f0e;color-scheme:dark}
 .demo-head a{display:inline-flex;align-items:center;gap:8px;min-height:44px;white-space:nowrap;color:#d6d6d6;transition:color .15s}
 .demo-head .demo-brand{margin-right:auto;font-size:18px;font-weight:700;letter-spacing:-.6px;color:#f1f4f3}
 .demo-brand img{width:26px;height:26px}
-.demo-brand span{color:#95a6a0;font:500 13px/1.2 Inter,sans-serif;letter-spacing:normal}
+.demo-inbox{display:flex;align-items:center;gap:4px;margin-inline:-10px}
+.demo-inbox a{justify-content:center;width:36px;color:#91a9a0}
+.demo-inbox svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.85;stroke-linecap:round;stroke-linejoin:round}
 .demo-head .demo-profile{color:#87efb8;font-weight:700}
 .demo-profile img{border-radius:50%;object-fit:cover}
 .demo-head a:hover{color:white}
@@ -15,10 +17,14 @@ html#XenForo,html#XenForo body{background:#0c0f0e;color-scheme:dark}
  .demo-head .demo-brand{font-size:16px}
  .demo-brand img{width:23px;height:23px}
  .demo-profile img{width:28px;height:28px}
+ .demo-inbox{margin-inline:-6px;gap:0}
+ .demo-inbox svg{width:20px;height:20px}
+}
+@media(max-width:385px){
+ #XenForo .demo-head{gap:10px}
 }
 @media(max-width:365px){
  .demo-brand span{display:none}
- #XenForo .demo-head{gap:10px}
 }
 #ThreadCreate .notification_rules_block.demo-examples{display:flex;align-items:center;flex-flow:row wrap;gap:12px;justify-content:space-between;padding:16px}
 #ThreadCreate .demo-examples .text{flex:1 1 340px}
