@@ -1,11 +1,25 @@
 html#XenForo,html#XenForo body{background:#0c0f0e;color-scheme:dark}
 #XenForo .underHeaderContainer,#XenForo #headerMover,#XenForo #content,#XenForo #content>.pageWidth,#XenForo #content .pageContent{padding-top:0;margin-top:0}
 #XenForo #content>.pageWidth,.demo-head{width:min(1080px,calc(100% - 36px));margin-inline:auto;box-sizing:border-box;padding-inline:0;min-width:0}
-#XenForo .demo-head{display:flex;align-items:center;gap:20px;min-height:74px;font:500 14px Inter,sans-serif;color:#8ca29a}
-.demo-head a{display:inline-flex;align-items:center;gap:8px;color:#d6d6d6}
+#XenForo .demo-head{display:flex;align-items:center;gap:24px;height:56px;padding-inline:17px;font:600 14px/1.2 Inter,sans-serif}
+.demo-head a{display:inline-flex;align-items:center;gap:8px;min-height:44px;white-space:nowrap;color:#d6d6d6;transition:color .15s}
+.demo-head .demo-brand{margin-right:auto;font-size:18px;font-weight:700;letter-spacing:-.6px;color:#f1f4f3}
+.demo-brand img{width:26px;height:26px}
+.demo-brand span{color:#95a6a0;font:500 13px/1.2 Inter,sans-serif;letter-spacing:normal}
+.demo-head .demo-profile{color:#87efb8;font-weight:700}
+.demo-profile img{border-radius:50%;object-fit:cover}
 .demo-head a:hover{color:white}
-.demo-head a:first-child{margin-right:auto}
-.demo-head img{width:27px;height:auto}
+@media(max-width:640px){
+ #XenForo .demo-head{height:54px;padding:0;gap:16px;width:calc(100% - 28px);font-size:13px}
+ .demo-head a{gap:6px}
+ .demo-head .demo-brand{font-size:16px}
+ .demo-brand img{width:23px;height:23px}
+ .demo-profile img{width:28px;height:28px}
+}
+@media(max-width:365px){
+ .demo-brand span{display:none}
+ #XenForo .demo-head{gap:10px}
+}
 #ThreadCreate .notification_rules_block.demo-examples{display:flex;align-items:center;flex-flow:row wrap;gap:12px;justify-content:space-between;padding:16px}
 #ThreadCreate .demo-examples .text{flex:1 1 340px}
 #ThreadCreate .demo-examples .title{display:block;margin:0 0 4px}
@@ -19,19 +33,12 @@ html#XenForo,html#XenForo body{background:#0c0f0e;color-scheme:dark}
 #XenForo #content.thread_view .pageContent{padding-bottom:160px}
 @media(max-width:640px){
  #XenForo #content>.pageWidth{width:100%;padding-inline:0}
- #XenForo .demo-head{min-height:60px;font-size:13px;gap:12px}
- #XenForo .demo-head img{width:23px}
  #ThreadCreate .notification_rules_block.demo-examples{padding:12px}
  #ThreadCreate .demo-samples .button{font-size:13px;padding-inline:11px}
  #ThreadCreate .demo-examples .subtitle{font-size:13px}
- #XenForo .demo-head a{gap:5px}
- #XenForo .demo-head .lab-home{font-size:0;gap:0}
- #XenForo .demo-head .lab-home i{font-size:17px}
 }
-#XenForo .demo-head{padding-inline:17px}
 @media(max-width:640px){
  html#XenForo, html#XenForo body{min-width:0!important;width:100%!important;margin:0!important;padding:0!important;scrollbar-gutter:auto!important}
- #XenForo .demo-head{padding:0}
  #XenForo .fr-box .fr-toolbar .fr-btn-grp{display:contents}
  #XenForo .fr-box .fr-toolbar{display:flex;flex-wrap:wrap}
  #XenForo .fr-box .fr-toolbar button.fr-command{margin:0;width:calc(100% / 8);max-width:43px}
